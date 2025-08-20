@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel & Itinerary Planner</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1f1c2c, #928dab);
+            margin: 0;
+            padding: 0;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            backdrop-filter: blur(12px);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin: 0.5rem 0 0.2rem;
+            font-weight: bold;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            border: none;
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+        }
+        input, select {
+            background: rgba(255, 255, 255, 0.8);
+            color: #333;
+        }
+        button {
+            background: #ff7eb3;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #ff4f9a;
+        }
+        .loader {
+            display: none;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .loader div {
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            display: inline-block;
+            animation: bounce 0.6s infinite alternate;
+        }
+        .loader div:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .loader div:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        @keyframes bounce {
+            to {
+                transform: translateY(-8px);
+                opacity: 0.6;
+            }
+        }
+        .result {
+            margin-top: 1rem;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Travel & Itinerary Planner</h1>
+        <form id="plannerForm">
+            <label>Destination</label>
+            <input type="text" id="destination" required>
+
+            <label>Start Date</label>
+            <input type="date" id="startDate" required>
+
+            <label>End Date</label>
+            <input type="date" id="endDate" required>
+
+            <label>Interests</label>
+            <select id="interests" multiple>
+                <option value="history">History</option>
+                <option value="nature">Nature</option>
+                <option value="adventure">Adventure</option>
+                <option value="food">Food</option>
+                <option value="culture">Culture</option>
+            </select>
+
+            <button type="submit">Generate Itinerary</button>
+        </form>
+
+        <div class="loader">
+            <div></div>
+            <div></div>
+            <div></div>
+            <p>Agents are planning your trip...</p>
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById("plannerForm");
+        const loader = document.querySelector(".loader");
+        const resultDiv = document.getElementById("result");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            loader.style.display = "block";
+            resultDiv.innerHTML = "";
+
+            const data = {
+                destination: document.getElementById("destination").value,
+                startDate: document.getElementById("startDate").value,
+                endDate: document.getElementById("endDate").value,
+                interests: Array.from(document.getElementById("interests").selectedOptions).map(opt => opt.value)
+            };
+
+            try {
+                // Call FastAPI endpoint
+                const res = await fetch("/plan-trip", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const itinerary = await res.json();
+
+                loader.style.display = "none";
+                itinerary.days.forEach(day => {
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    card.innerHTML = `<h3>${day.title}</h3><p>${day.activities}</p>`;
+                    resultDiv.appendChild(card);
+                });
+            } catch (err) {
+                loader.style.display = "none";
+                resultDiv.innerHTML = "<p style='color:red'>Error generating itinerary</p>";
+            }
+        });
+    </script>
+</body>
+</html>
